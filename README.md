@@ -1,136 +1,202 @@
-# Emotion Prediction API
+# Emotion Predictor API
 
-*A FastAPI-based web application that uses a BiGRU deep learning model to predict emotions from text input. The application provides a REST API for emotion prediction and a simple web UI for interacting with the model.*
-
+A text-based emotion classification application powered by a **Bidirectional Gated Recurrent Unit (BiGRU)** deep learning model. The project uses TensorFlow/Keras for inference, FastAPI for serving predictions, and SQLite for storing prediction history.
 
 <p align="center">
   <a href="https://emotion-prediction-22ez.onrender.com/">
-    <img src="https://img.shields.io/badge/Live%20Demo-Visit%20Emotion%20Prediction%20Prediction-1a472a?style=for-the-badge" alt="Live Demo - Visit Emotion Prediction" />
+    <img src="https://img.shields.io/badge/Live%20Demo-Try%20the%20App-brightgreen?style=for-the-badge" alt="Open live demo"/>
   </a>
 </p>
 
-## Table of Contents
-
-- [Emotion Prediction API](#emotion-prediction-api)
-  - [Table of Contents](#table-of-contents)
-  - [Project Overview](#project-overview)
-  - [Features](#features)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Running the Server](#running-the-server)
-  - [API Endpoints](#api-endpoints)
-    - [`/predict` Request](#predict-request)
-    - [`/predict` Response](#predict-response)
-  - [Usage](#usage)
-  - [Project Structure](#project-structure)
-  - [Change History](#change-history)
-  - [Contributing](#contributing)
-  - [License](#license)
-
----
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12+-blue?logo=python" alt="Python"/>
+  <img src="https://img.shields.io/badge/TensorFlow-Keras-orange?logo=tensorflow" alt="TensorFlow"/>
+  <img src="https://img.shields.io/badge/FastAPI-REST%20API-009688?logo=fastapi" alt="FastAPI"/>
+  <img src="https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite" alt="SQLite"/>
+</p>
 
 ## Project Overview
 
-This project implements a **BiGRU (Bidirectional Gated Recurrent Unit)** neural network for text-based emotion classification. The model is loaded at startup using FastAPI's `lifespan` context manager, and the API exposes three primary endpoints:
+The application accepts text, preprocesses it, and passes the resulting token sequence to a trained BiGRU model. It returns the predicted emotion, its confidence score, and probability scores for all six emotion classes.
 
-- `/` – Root endpoint returning a welcome message.
-- `/health` – Health check that confirms server status and model loading.
-- `/predict` – POST endpoint that accepts a text payload and returns the predicted emotion, confidence score, and probability distribution.
+The model and tokenizer are loaded once when the FastAPI application starts. A lightweight web interface in the `static/` directory lets users submit text through a browser. Prediction records are stored in an SQLite database, with the history capped at 500 records.
 
-**Confidence Threshold:** A minimum confidence threshold of 0.3 is applied to predictions. When the top probability is below 0.3, the predicted emotion is returned as `"uncertain"` with the actual probability value as confidence.
+**Reported model performance:** 92.1% test accuracy.
 
-The frontend consists of static HTML/CSS/JS files located in the `static/` directory, providing a simple UI for typing text and receiving emotion predictions.
+## Key Features
 
-Text preprocessing includes:
-- Lowercasing
-- Removal of apostrophes
-- Removal of special characters and punctuation
-- Removal of extra spaces
-- **New:** URL removal
-- **New:** Mentions and hashtag stripping
+- BiGRU-based deep learning model for text emotion classification.
+- Six emotion classes: sadness, joy, love, anger, fear, and surprise.
+- FastAPI REST API with Pydantic request and response models.
+- Browser-based interface for submitting text and viewing predictions.
+- Confidence score and probability distribution for each prediction.
+- Configurable minimum-confidence threshold with an `uncertain` fallback.
+- SQLite-backed prediction history.
+- Endpoints for checking application health and managing prediction history.
+- Automatic model and tokenizer loading during application startup.
 
----
+## Supported Emotions
 
-## Features
+| Emotion | Description |
+|---|---|
+| Sadness | Sadness or disappointment |
+| Joy | Happiness or excitement |
+| Love | Affection or emotional attachment |
+| Anger | Frustration or irritation |
+| Fear | Worry or apprehension |
+| Surprise | An unexpected reaction |
 
-- FastAPI backend with CORS support.
-- BiGRU model inference with tokenizer.
-- RESTful API endpoints for health checks and emotion prediction.
-- Web UI for interactive use.
-- Text preprocessing pipeline (lower-casing, removal of apostrophes, special characters, extra spaces, URLs, and mentions/hashtags).
-- Confidence threshold logic (0.3) with "uncertain" fallback.
-- Prediction history saved to SQLite database.
-- Easily extensible data models (`TextInput`, `PredictionResponse`, `HealthResponse`).
+## Model Architecture
 
----
+The project uses a Bidirectional GRU network to classify text into six emotion categories.
+
+- Architecture: Bidirectional GRU (BiGRU)
+- Framework: TensorFlow / Keras
+- Vocabulary: 15,000 words
+- Maximum sequence length: 50 tokens by default
+- Output classes: 6
+- Reported test accuracy: 92.1%
+
+At application startup, FastAPI's lifespan handler loads the Keras model and serialized tokenizer. For each prediction, the application preprocesses the input, converts it to a token sequence, pads or truncates it, and runs model inference.
+
+## Text Preprocessing
+
+The current preprocessing function:
+
+1. Converts the input to lowercase.
+2. Removes apostrophes.
+3. Replaces non-alphanumeric characters with spaces.
+4. Normalizes repeated whitespace and trims the result.
+
+The input schema accepts text between 1 and 2,000 characters.
+
+## Confidence Threshold
+
+The default minimum confidence threshold is `0.3`. It can be changed using the `MIN_CONFIDENCE` environment variable.
+
+- If the highest class probability is at least the threshold, the corresponding emotion is returned.
+- If the highest class probability is below the threshold, the predicted emotion is returned as `uncertain`.
+
+The confidence value remains the highest probability produced by the model.
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Deep Learning | TensorFlow, Keras |
+| Model Architecture | BiGRU |
+| Backend Framework | FastAPI |
+| Data Validation | Pydantic |
+| Database | SQLite |
+| Numerical Processing | NumPy |
+| Tokenization | Keras Tokenizer |
+| Frontend | HTML, CSS, JavaScript |
+| Server | Uvicorn |
 
 ## Prerequisites
 
-- **Python 3.12+** (recommended).
-- A virtual environment (highly recommended).
-- Git (for cloning/fetching the repository).
-
----
+- Python 3.12 or later
+- Git
+- pip
+- A virtual environment (recommended)
 
 ## Installation
 
-1. **Clone or download the project:**
+### 1. Clone the repository
 
-   ```bash
-   git clone <repository-url>
-   cd Emotion-Prediction
-   ```
+```bash
+git clone https://github.com/mukeshkumr/Emotion-Prediction.git
+cd Emotion-Prediction
+```
 
-2. **Create and activate a virtual environment:**
+### 2. Create and activate a virtual environment
 
-   ```bash
-   # Windows
-   python -m venv .venv
-   .venv\Scripts\activate
+**Windows:**
 
-   # macOS / Linux
-   python -m venv .venv
-   source .venv/bin/activate
-   ```
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
 
-3. **Install the dependencies:**
+**macOS / Linux:**
 
-   ```bash
-   # Using the project's pyproject.toml
-   pip install -r pyproject.toml
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
 
-   # Or install individual packages:
-   pip install fastapi uvicorn keras numpy tensorflow python-dotenv
-   ```
+### 3. Install dependencies
 
-4. **Verify the model artifacts:**
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-   - Ensure `artifacts/BiGRU_Model.keras` exists (the file was renamed from `BiGRU_Modle.keras`).
-   - Ensure `artifacts/tokenizer.pkl` is present.
+### 4. Check model artifacts
 
----
+The application expects these files to be available:
 
-## Running the Server
+```text
+artifacts/
+├── BiGRU_Model.keras
+└── tokenizer.pkl
+```
 
-Start the FastAPI development server from the project root (with the virtual environment activated):
+If either file is missing, the model cannot be loaded. Make sure both artifacts are available before starting the server.
+
+## Environment Configuration
+
+The application loads optional settings from a `.env` file in the project root.
+
+Create a `.env` file if you want to override the default values:
+
+```env
+MODEL_PATH=artifacts/BiGRU_Model.keras
+TOKENIZER_PATH=artifacts/tokenizer.pkl
+MAX_SEQ_LENGTH=50
+MIN_CONFIDENCE=0.3
+```
+
+All four settings are optional. The values shown match the defaults defined in `main.py`.
+
+## Running the Application
+
+From the project root, with the virtual environment activated, run:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-The server will be available at `http://127.0.0.1:8000`.
+The application will be available at:
 
----
+```text
+http://127.0.0.1:8000
+```
+
+### Interactive API Documentation
+
+FastAPI automatically generates API documentation:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/` | Returns a welcome message. |
-| `GET` | `/health` | Returns server status and whether the model is loaded. |
-| `POST` | `/predict` | Predicts the emotion for the provided text. |
+|---|---|---|
+| GET | `/` | Serves the web interface |
+| GET | `/health` | Reports server status and model-loading state |
+| GET | `/v1/models` | Returns the local model listing |
+| POST | `/predict` | Predicts an emotion from text |
+| GET | `/history` | Retrieves prediction history |
+| DELETE | `/history` | Clears prediction history |
 
-### `/predict` Request
+### 1. Predict Emotion
+
+**Endpoint:** `POST /predict`
+
+**Request:**
 
 ```json
 {
@@ -138,105 +204,113 @@ The server will be available at `http://127.0.0.1:8000`.
 }
 ```
 
-**Headers:** `Content-Type: application/json`
-
-### `/predict` Response
+**Example Response:**
 
 ```json
 {
+  "text": "I feel so happy and excited",
   "predicted_emotion": "joy",
   "confidence": 0.93,
-  "all_probabilities": {
+  "all_probabilites": {
+    "sadness": 0.01,
     "joy": 0.93,
-    "sadness": 0.04,
+    "love": 0.02,
     "anger": 0.01,
     "fear": 0.01,
-    "surprise": 0.01,
-    "love": 0.01
+    "surprise": 0.02
   }
 }
 ```
 
-**Note:** If the top probability is below 0.3, `predicted_emotion` will be `"uncertain"` and `confidence` will contain the actual probability value.
+The probability values above are illustrative. The response field is spelled `all_probabilites` in the current API implementation.
 
----
+### 2. Health Check
 
-## Usage
+**Endpoint:** `GET /health`
 
-- **Via CLI with curl:**
+**Example Response:**
 
-  ```bash
-  curl -X POST http://localhost:8000/predict \
-       -H "Content-Type: application/json" \
-       -d '{"text":"I feel so happy and excited"}'
-  ```
+```json
+{
+  "status": "Server is running",
+  "model_loaded": true
+}
+```
 
-- **Via the web UI:** Open a browser and navigate to `http://localhost:8000`. Type a sentence and click **Read the mood** or press **Ctrl+Enter**.
+### 3. Model Information
 
-- **Health check:**
+**Endpoint:** `GET /v1/models`
 
-  ```bash
-  curl http://localhost:8000/health
-  # Expected: {"status":"Server is running","model_loaded":true}
-  ```
+Returns information about the locally available model.
 
-- **Prediction History:** View saved predictions at `http://localhost:8000/history`
+### 4. Prediction History
 
----
+**Endpoint:** `GET /history`
+
+The endpoint accepts optional pagination query parameters:
+
+- `limit`: Maximum number of records to retrieve (default: 50).
+- `offset`: Number of records to skip (default: 0).
+
+Example:
+
+```text
+http://127.0.0.1:8000/history?limit=10&offset=0
+```
+
+### 5. Clear Prediction History
+
+**Endpoint:** `DELETE /history`
+
+Deletes all saved prediction records from the SQLite database.
+
+## Use the API with cURL
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"I feel so happy and excited"}'
+```
+
+Check application health:
+
+```bash
+curl "http://127.0.0.1:8000/health"
+```
 
 ## Project Structure
 
-```
+```text
 Emotion-Prediction/
-├ artifacts/           # Model files (BiGRU_Model.keras, tokenizer.pkl)
-├ main.py              # FastAPI application, models, and endpoints
-├ pyproject.toml       # Project dependencies and configuration
-├ start_server.py      # Helper script to launch the server and test health endpoint
-├ database.py          # SQLite prediction history module
-├ changes_happen.md    # Detailed change-history file
-├ file_changes.md      # File-level changes tracking
-├ static/
-│   ├── index.html     # Web UI entry point
-│   ├── script.js      # Frontend logic
-│   └── style.css      # Styling
-├ .venv/               # Virtual environment
-├ .gitignore
-└ README.md            # This file
+├── artifacts/
+│   ├── BiGRU_Model.keras
+│   └── tokenizer.pkl
+├── static/
+│   ├── index.html
+│   ├── script.js
+│   └── style.css
+├── main.py
+├── database.py
+├── requirements.txt
+├── pyproject.toml
+└── README.md
 ```
 
----
+The structure above highlights the main application files and required model artifacts.
 
-## Change History
+## Additional Notes
 
-All notable changes to this project are documented in **`changes_happen.md`**. This file records:
-
-- Initial setup and feature implementation.
-- Model filename fix (`BiGRU_Modle.keras` → `BiGRU_Model.keras`).
-- Confidence threshold implementation (0.3, "uncertain" fallback).
-- Enhanced text preprocessing (URL removal, mentions/hashtag stripping).
-- Database/prediction history integration.
-- Dependency installations and environment setup.
-- Any bug fixes, refactors, or additions.
-
-> **Note:** For day-to-day development, ensure every file change is also reflected in `changes_happen.md` (or the project-specific `file_changes.md` if your workflow uses that naming).
-
----
+- The model and tokenizer must be available at the configured paths before the application starts.
+- Prediction history is stored locally in SQLite.
+- The history cleanup logic retains up to 500 records.
+- The live demo is hosted separately; availability may depend on the hosting service.
 
 ## Contributing
 
+Contributions and suggestions are welcome.
+
 1. Fork the repository.
-2. Create a new branch (`git checkout -b feature/foo`).
-3. Make your changes, adding or updating `changes_happen.md` as appropriate.
-4. Commit your changes (`git commit -m "Add foo feature"`).
-5. Push to your fork (`git push origin feature/foo`).
-6. Open a Pull Request.
-
-Please follow the existing code style and ensure all new endpoints or modifications are reflected in the change-history file.
-
----
-
-## License
-
-This project is licensed under the **MIT License**. See the `LICENSE` file (if present) for full terms.
-
----
+2. Create a feature branch: `git checkout -b feature/your-feature`.
+3. Make and test your changes.
+4. Commit your changes: `git commit -m "Describe your change"`.
+5. Push the branch and open a pull request.
